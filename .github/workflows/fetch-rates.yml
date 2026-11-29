@@ -52,6 +52,26 @@ jobs:
       - name: Install dependencies
         run: pip install --no-cache-dir requests beautifulsoup4 openpyxl
 
+      # KOFIA(kofiabond.or.kr)에 GitHub 서버에서만 접속이 안 되는 문제(connect timeout)의 원인을 가리기 위한 진단.
+      # DNS / 포트별 TCP 연결 / HTTP 응답 / 서버 공개 IP를 한 줄씩 남긴다. 결과는 실행 페이지의 주석(annotations)에서 로그인 없이도 보인다.
+      # 정상 비교용으로 한국은행·구글 접속도 같이 본다. 실패해도 수집은 계속 진행한다.
+      - name: Diagnose KOFIA connectivity
+        continue-on-error: true
+        run: |
+          note() { echo "::notice title=KOFIA 진단::$*"; }
+          note "서버 공개 IP: $(curl -s --max-time 8 https://api.ipify.org || echo 확인불가)"
+          for h in kofiabond.or.kr www.kofiabond.or.kr www.bok.or.kr www.google.com; do
+            note "DNS $h -> $(getent ahostsv4 "$h" | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
+          done
+          for hp in "kofiabond.or.kr 443" "kofiabond.or.kr 80" "www.kofiabond.or.kr 443" "www.bok.or.kr 443" "www.google.com 443"; do
+            set -- $hp
+            start=$(date +%s.%N)
+            if timeout 6 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; then r="연결 성공"; else r="연결 실패(시간초과/거부)"; fi
+            note "TCP $1:$2 $r ($(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$start}")초)"
+          done
+          note "HTTP https://kofiabond.or.kr/ -> $(curl -s -o /dev/null --max-time 10 -w 'http=%{http_code} connect=%{time_connect}s total=%{time_total}s' https://kofiabond.or.kr/ || echo '응답 없음')"
+          note "경로 추적: $(timeout 25 tracepath -n -m 14 kofiabond.or.kr 2>&1 | tail -6 | tr '\n' '|' || echo 사용불가)"
+
       - name: Run fetch script
         run: python scripts/fetch_rates.py
 
