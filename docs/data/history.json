@@ -6916,40 +6916,40 @@
       "backfilled": false,
       "effective_date": {
         "bok_base": "2026-11-26",
-        "cd91": null,
-        "corp_aa_1y": null,
-        "corp_aa_2y": null,
-        "corp_aa_3y": null,
-        "cp1m": null,
-        "cp3m": null,
+        "cd91": "2026-11-30",
+        "corp_aa_1y": "2026-11-30",
+        "corp_aa_2y": "2026-11-30",
+        "corp_aa_3y": "2026-11-30",
+        "cp1m": "2026-11-30",
+        "cp3m": "2026-11-30",
         "sofr": "2026-11-27",
-        "treasury_3y": null
+        "treasury_3y": "2026-11-30"
       },
       "status": {
         "bok_base": "ok",
-        "cd91": "blocked",
-        "corp_aa_1y": "blocked",
-        "corp_aa_2y": "blocked",
-        "corp_aa_3y": "blocked",
-        "cp1m": "blocked",
-        "cp3m": "blocked",
+        "cd91": "ok",
+        "corp_aa_1y": "ok",
+        "corp_aa_2y": "ok",
+        "corp_aa_3y": "ok",
+        "cp1m": "ok",
+        "cp3m": "ok",
         "sofr": "ok",
-        "treasury_3y": "blocked"
+        "treasury_3y": "ok"
       },
       "values": {
         "bok_base": 3.25,
-        "cd91": null,
-        "corp_aa_1y": null,
-        "corp_aa_2y": null,
-        "corp_aa_3y": null,
-        "cp1m": null,
-        "cp3m": null,
+        "cd91": 3.4,
+        "corp_aa_1y": 4.274,
+        "corp_aa_2y": 4.295,
+        "corp_aa_3y": 4.337,
+        "cp1m": 3.44,
+        "cp3m": 3.88,
         "sofr": 3.98,
-        "treasury_3y": null
+        "treasury_3y": 3.675
       }
     }
   },
-  "last_run_at": "2026-12-01 06:02 KST",
+  "last_run_at": "2026-12-01 06:10 KST",
   "metrics": [
     "bok_base",
     "cd91",
