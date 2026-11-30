@@ -138,6 +138,7 @@ python -m unittest discover -s scripts/tests -v   # 네트워크 없이 로직�
 - `scripts/pc/run_with_system_certs.py`: 기존 스크립트를 수정 없이 돌리는 래퍼입니다. 이 PC는 보안 소프트웨어(Somansa)가 HTTPS 인증서를 다시 서명하므로 Windows 인증서 저장소를 쓰게 하고(`truststore`), KOFIA의 작은 DH 키(`DH_KEY_TOO_SMALL`)를 허용하도록 해당 연결의 OpenSSL 보안 수준만 1로 낮춥니다.
 - 설치(1회): Python 3.12(`winget install Python.Python.3.12 --scope user`) + `pip install requests beautifulsoup4 openpyxl truststore tzdata`, 별도 폴더에 저장소 복제(`C:\Users\HWPS\ratehisc-collector`), `git config rates.collector true`, `git config credential.https://github.com.username hanwha31020-bot`, 작업 스케줄러 "RatesTracker PC Collector"(월~금 06:10·07:30·09:00·10:50·13:00·15:30 + 로그인 2분 후, 놓친 실행은 켜지는 즉시).
 - 로그: `%LOCALAPPDATA%\ratehisc-collector\collect.log`. 수동 실행: `Start-ScheduledTask -TaskName "RatesTracker PC Collector"`.
+- **다른 PC(예비)에 설치**: 한국 IP 회선의 PC에서 `git clone https://github.com/hanwha31020-bot/ratehisc.git` 후 `powershell -NoProfile -ExecutionPolicy Bypass -File ratehisc\scripts\pc\setup-collector.ps1 -OffsetMinutes 20` 을 한 번 실행합니다(관리자 권한 불필요). KOFIA 접속 확인 → Python/패키지 설치 → 수집 전용 복제본 → GitHub 푸시 권한(로그인 창이 뜨면 직접 로그인) → KOFIA 조회 시험 → 작업 스케줄러 등록(절전 해제 후 실행 포함) → push 없는 시험 수집까지 해 줍니다. 두 PC가 동시에 돌아도 안전하며(이미 ok인 값은 유지, 변화 없으면 커밋 없음, push 겹치면 최신에서 재수집), 예비 PC는 `-OffsetMinutes 20`으로 늦게 돌게 해 먼저 도는 PC가 채운 뒤 변화 없이 끝나게 합니다.
 - 이 PC가 꺼져 있거나 수집 전용 복제본이 없으면 동작하지 않습니다 (그 경우 다음 실행에서 `backfill`이 빠진 날을 채웁니다).
 
 ## 웹사이트 기능
