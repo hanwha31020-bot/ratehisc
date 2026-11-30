@@ -130,6 +130,16 @@ python -m unittest discover -s scripts/tests -v   # 네트워크 없이 로직�
 - 조회 화면(오늘 기준 금리, 날짜별 조회, 기간별 검색, CSV)에서는 이 자동값으로 만든 `call_rate`를 쓰며, 팝업에서 직접 고친 값은 조회 화면에 반영되지 않습니다.
 - 콜금리 타일(오늘 기준 금리·날짜별 조회)에는 작은 "산출 근거" 버튼만 두고, 누르면 타일 위에 작은 카드가 떠서(타일 크기는 그대로) 산출 근거를 보여줍니다: `기준금리 3.00% + 3bp = 3.03`, `레포 시작 3.09% + 2bp = 3.11`(범위면 하한 표기), 둘 중 큰 값(초록색 "채택" 줄) = 콜시작금리, +10bp = 콜금리. 같은 버튼을 다시 누르거나 바깥을 누르거나 Esc로 닫습니다. 복사 팝업의 콜시작금리 칸에는 한 줄로 요약해서 보여줍니다.
 
+## KOFIA 수집이 GitHub에서 막힐 때: PC(한국 IP)에서 수집
+
+2026-11-27경부터 GitHub Actions 서버(해외/Azure IP)에서 `kofiabond.or.kr`로의 연결(80/443)이 시간 초과로 막혀 KOFIA 항목(CD, CP, 회사채, 국고채)이 수집되지 않습니다. DNS와 한국은행 사이트는 정상이라, KOFIA 쪽에서 해당 IP(대역)를 막은 것으로 보입니다. 그래서 같은 수집 코드를 **한국 IP인 PC에서 작업 스케줄러로** 돌려 결과를 push 합니다. GitHub Actions 수집은 그대로 두며, 두 쪽 모두 "이미 ok인 값은 덮어쓰지 않고, 변화가 없으면 커밋하지 않는" 규칙이라 겹쳐 돌아도 무해합니다.
+
+- `scripts/pc/collect.ps1`: 수집 전용 복제본(`git config rates.collector true`로 표시)을 `origin/main`에 맞춘 뒤 `fetch_rates.py`와 `backfill.py --days 5`(PC가 꺼져 있던 날 보충)를 실행하고, 바뀐 `history.json`/`history.xlsx`만 커밋·push 합니다. push가 거부되면(GitHub 봇이 먼저 커밋) 원격 최신에서 한 번 더 수집합니다. 최근 5일 KOFIA 항목이 비어 있으면 로그에 경고하고 종료코드 3을 냅니다.
+- `scripts/pc/run_with_system_certs.py`: 기존 스크립트를 수정 없이 돌리는 래퍼입니다. 이 PC는 보안 소프트웨어(Somansa)가 HTTPS 인증서를 다시 서명하므로 Windows 인증서 저장소를 쓰게 하고(`truststore`), KOFIA의 작은 DH 키(`DH_KEY_TOO_SMALL`)를 허용하도록 해당 연결의 OpenSSL 보안 수준만 1로 낮춥니다.
+- 설치(1회): Python 3.12(`winget install Python.Python.3.12 --scope user`) + `pip install requests beautifulsoup4 openpyxl truststore tzdata`, 별도 폴더에 저장소 복제(`C:\Users\HWPS\ratehisc-collector`), `git config rates.collector true`, `git config credential.https://github.com.username hanwha31020-bot`, 작업 스케줄러 "RatesTracker PC Collector"(월~금 06:10·07:30·09:00·10:50·13:00·15:30 + 로그인 2분 후, 놓친 실행은 켜지는 즉시).
+- 로그: `%LOCALAPPDATA%\ratehisc-collector\collect.log`. 수동 실행: `Start-ScheduledTask -TaskName "RatesTracker PC Collector"`.
+- 이 PC가 꺼져 있거나 수집 전용 복제본이 없으면 동작하지 않습니다 (그 경우 다음 실행에서 `backfill`이 빠진 날을 채웁니다).
+
 ## 웹사이트 기능
 
 - 오늘 기준 금리 표시 (콜금리 포함 10개)
