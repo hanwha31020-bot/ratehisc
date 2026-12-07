@@ -63,6 +63,9 @@ $null = Plain (& $py -m pip install --quiet --no-cache-dir --no-warn-script-loca
 $null = & $py -c "import requests,bs4,openpyxl,truststore,tzdata"
 if ($LASTEXITCODE -ne 0) { Fail 'Python 패키지 설치에 실패했습니다.' }
 Ok '패키지 설치됨 (requests, beautifulsoup4, openpyxl, truststore, tzdata)'
+# 콜시작금리(KMB PDF)는 Node 가 필요하다. 없어도 금리 수집은 되므로 중단하지 않는다 (pdf-parse 는 첫 수집 때 자동 설치)
+if (Get-Command node -ErrorAction SilentlyContinue) { Ok "Node.js $(node -v) (콜시작금리 수집용)" }
+else { Write-Host '  주의: Node.js 가 없어 콜시작금리는 수집되지 않습니다. https://nodejs.org 에서 LTS를 설치하면 됩니다.' -ForegroundColor Yellow }
 
 # --- 3. 복제본 ---------------------------------------------------------------
 Step "3/6  수집 전용 복제본: $CloneDir"

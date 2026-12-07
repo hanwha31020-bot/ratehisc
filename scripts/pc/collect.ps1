@@ -2,6 +2,7 @@
 #
 # 배경: GitHub Actions 서버(해외/Azure IP)에서는 kofiabond.or.kr 연결이 막혀 KOFIA 항목이 수집되지 않는다.
 #       이 PC에서 같은 수집 코드(scripts/fetch_rates.py, scripts/backfill.py)를 그대로 돌려 결과를 push 한다.
+#       콜시작금리(scripts/fetch_call_start.js, KMB PDF)도 같이 돌린다 - GitHub에서 KMB 접속이 실패하는 날에 대비 (Node 필요).
 #       이미 "ok"인 값은 덮어쓰지 않고 변화가 없으면 커밋도 없으므로 여러 번 실행해도 안전하다.
 #
 # 반드시 "수집 전용 복제본"에서만 실행한다 (작업 디렉터리를 origin/main 으로 강제로 맞추기 때문).
@@ -37,6 +38,34 @@ function Invoke-Git {
     $code = $LASTEXITCODE
     if ($out.Trim()) { Write-Log ("git {0}: {1}" -f ($args -join ' '), $out.Trim()) }
     return $code
+}
+
+# 콜시작금리 수집(Node)에 필요한 준비. 성공하면 $true.
+#  - Node 는 자체 인증서 목록을 쓰므로, Windows 가 신뢰하는 루트 인증서(회사 보안 소프트웨어 것 포함)를
+#    파일로 내보내 NODE_EXTRA_CA_CERTS 로 알려준다 (Python 쪽의 truststore 와 같은 역할)
+#  - pdf-parse 는 저장소 밖($LogDir\node)에 한 번만 설치한다
+function Initialize-Node {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Log '경고: Node.js 가 없어 콜시작금리를 건너뜁니다.'; return $false }
+
+    $pem = Join-Path $LogDir 'windows-roots.pem'
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($c in (Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root | Sort-Object Thumbprint -Unique)) {
+        [void]$sb.AppendLine('-----BEGIN CERTIFICATE-----')
+        [void]$sb.AppendLine([Convert]::ToBase64String($c.RawData, 'InsertLineBreaks'))
+        [void]$sb.AppendLine('-----END CERTIFICATE-----')
+    }
+    Set-Content -Path $pem -Value $sb.ToString() -Encoding Ascii
+    $env:NODE_EXTRA_CA_CERTS = $pem
+
+    $nodeDir = Join-Path $LogDir 'node'
+    $env:NODE_PATH = Join-Path $nodeDir 'node_modules'
+    if (-not (Test-Path (Join-Path $env:NODE_PATH 'pdf-parse\package.json'))) {
+        New-Item -ItemType Directory -Force $nodeDir | Out-Null
+        $out = ConvertTo-PlainLines (& npm.cmd install --prefix $nodeDir --no-save --no-package-lock --no-audit --no-fund pdf-parse@1.1.1 2>&1)
+        if ($LASTEXITCODE -ne 0) { Write-Log ("경고: pdf-parse 설치 실패`n" + $out.Trim()); return $false }
+        Write-Log 'pdf-parse@1.1.1 설치 완료'
+    }
+    return $true
 }
 
 # 로그가 너무 커지면 앞부분을 버린다 (약 1MB 초과 시 마지막 2000줄만 유지)
@@ -84,7 +113,16 @@ try {
             if ($code -ne 0) { Write-Log ("실행 출력:`n" + $out.Trim()) }
         }
 
-        [void](Invoke-Git add docs/data/history.json docs/data/history.xlsx)
+        # 콜시작금리 (한국자금중개 PDF). 실패해도 위의 금리 수집 결과는 그대로 올린다
+        $callOk = $false
+        if (Initialize-Node) {
+            $out = ConvertTo-PlainLines (& node (Join-Path $Repo 'scripts\fetch_call_start.js') 2>&1)
+            $callOk = ($LASTEXITCODE -eq 0)
+            $summary = ($out -split "`r?`n" | Where-Object { $_ -match '콜시작금리|완료|::|Error' } | Select-Object -First 12) -join ' | '
+            Write-Log ("scripts\fetch_call_start.js 종료코드={0} {1}" -f $LASTEXITCODE, $summary)
+        }
+
+        [void](Invoke-Git add docs/data/history.json docs/data/history.xlsx docs/data/call_start.json)
         & git -C $Repo diff --cached --quiet
         if ($LASTEXITCODE -eq 0) { Write-Log '변경 사항 없음'; $pushed = $true; break }
 
@@ -108,7 +146,8 @@ try {
         }
     }
     if ($missing.Count -gt 0) { Write-Log ('경고: KOFIA 미수집 -> ' + ($missing -join ', ')); exit 3 }
-    Write-Log '=== 수집 완료 (최근 5일 KOFIA 항목 모두 ok) ==='
+    if (-not $callOk) { Write-Log '경고: 콜시작금리 수집에 실패했습니다 (금리 항목은 모두 ok).'; exit 3 }
+    Write-Log '=== 수집 완료 (최근 5일 KOFIA 항목 모두 ok, 콜시작금리 확인) ==='
     exit 0
 }
 finally {
