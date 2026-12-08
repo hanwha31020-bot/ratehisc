@@ -3,7 +3,31 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { parseListHtml, parseCallStart, computeCallStart } = require("../fetch_call_start.js");
+const { parseListHtml, parseCallStart, computeCallStart, withRetry } = require("../fetch_call_start.js");
+
+test("접속이 한두 번 실패해도 다시 시도해 성공하면 그 결과를 돌려준다", async () => {
+  let calls = 0;
+  const logs = [];
+  const result = await withRetry("시험", async () => {
+    if (++calls < 3) throw new Error("fetch failed");
+    return "ok";
+  }, { delayMs: 1, log: (m) => logs.push(m) });
+  assert.strictEqual(result, "ok");
+  assert.strictEqual(calls, 3);
+  assert.strictEqual(logs.length, 2);
+});
+
+test("3번 모두 실패하면 안쪽 원인 코드를 붙여 오류를 낸다", async () => {
+  let calls = 0;
+  await assert.rejects(
+    withRetry("시험", async () => {
+      calls++;
+      throw Object.assign(new Error("fetch failed"), { cause: { code: "ECONNRESET" } });
+    }, { delayMs: 1, log: () => {} }),
+    /fetch failed \(ECONNRESET\) - 3번 시도 모두 실패/
+  );
+  assert.strictEqual(calls, 3);
+});
 
 // 2026-11-23 PDF: 레포(일반채) 3.09% (한 값), 기준금리 3.00%
 const SINGLE = [

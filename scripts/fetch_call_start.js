@@ -88,22 +88,45 @@ function parseCallStart(items) {
 // 네트워크 / PDF
 // ---------------------------------------------------------------------------
 
+/** "fetch failed"만으로는 원인을 알 수 없어, 안쪽 원인 코드(ECONNRESET, 연결 시간 초과 등)를 붙인다. */
+function describeError(e) {
+  const cause = e && e.cause && (e.cause.code || e.cause.message);
+  return cause ? `${e.message} (${cause})` : e.message;
+}
+
+/** KMB 접속이 가끔 한 번씩 끊기므로, 실패하면 잠시 쉬었다가 다시 시도한다 (기본: 총 3번, 3초·6초 대기). */
+async function withRetry(label, fn, { attempts = 3, delayMs = 3000, log = console.log } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= attempts) throw new Error(`${describeError(e)} - ${attempts}번 시도 모두 실패`);
+      log(`${label} 실패(${i}/${attempts}), 다시 시도합니다: ${describeError(e)}`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs * i));
+    }
+  }
+}
+
 async function fetchListPage(page) {
-  const res = await fetch(`${LIST_URL}?cPage=${page}`, { headers: HEADERS });
-  if (!res.ok) throw new Error(`목록 ${page}페이지 HTTP ${res.status}`);
-  return parseListHtml(await res.text());
+  return withRetry(`목록 ${page}페이지 조회`, async () => {
+    const res = await fetch(`${LIST_URL}?cPage=${page}`, { headers: HEADERS });
+    if (!res.ok) throw new Error(`목록 ${page}페이지 HTTP ${res.status}`);
+    return parseListHtml(await res.text());
+  });
 }
 
 async function downloadPdf(seq) {
-  const res = await fetch(DOWNLOAD_URL, {
-    method: "POST",
-    headers: { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded" },
-    body: `seq=${seq}&t_type=4`,
+  return withRetry(`PDF ${seq} 다운로드`, async () => {
+    const res = await fetch(DOWNLOAD_URL, {
+      method: "POST",
+      headers: { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded" },
+      body: `seq=${seq}&t_type=4`,
+    });
+    if (!res.ok) throw new Error(`PDF ${seq} HTTP ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.subarray(0, 4).toString() !== "%PDF") throw new Error(`PDF ${seq}가 PDF 형식이 아닙니다`);
+    return buf;
   });
-  if (!res.ok) throw new Error(`PDF ${seq} HTTP ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.subarray(0, 4).toString() !== "%PDF") throw new Error(`PDF ${seq}가 PDF 형식이 아닙니다`);
-  return buf;
 }
 
 async function extractItems(buf) {
@@ -218,4 +241,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseListHtml, parseCallStart, computeCallStart };
+module.exports = { parseListHtml, parseCallStart, computeCallStart, withRetry };
