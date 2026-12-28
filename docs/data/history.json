@@ -7924,7 +7924,7 @@
       "backfilled": false,
       "effective_date": {
         "bok_base": "2026-11-26",
-        "cd91": null,
+        "cd91": "2026-12-28",
         "corp_aa_1y": "2026-12-28",
         "corp_aa_2y": "2026-12-28",
         "corp_aa_3y": "2026-12-28",
@@ -7935,7 +7935,7 @@
       },
       "status": {
         "bok_base": "ok",
-        "cd91": "blocked",
+        "cd91": "ok",
         "corp_aa_1y": "ok",
         "corp_aa_2y": "ok",
         "corp_aa_3y": "ok",
@@ -7946,7 +7946,7 @@
       },
       "values": {
         "bok_base": 3.25,
-        "cd91": null,
+        "cd91": 3.42,
         "corp_aa_1y": 4.04,
         "corp_aa_2y": 4.07,
         "corp_aa_3y": 4.119,
@@ -7957,7 +7957,7 @@
       }
     }
   },
-  "last_run_at": "2026-12-29 06:02 KST",
+  "last_run_at": "2026-12-29 06:10 KST",
   "metrics": [
     "bok_base",
     "cd91",
