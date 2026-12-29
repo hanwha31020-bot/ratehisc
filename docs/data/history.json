@@ -7955,9 +7955,45 @@
         "sofr": 4.22,
         "treasury_3y": 3.462
       }
+    },
+    "2026-12-29": {
+      "backfilled": false,
+      "effective_date": {
+        "bok_base": "2026-11-26",
+        "cd91": null,
+        "corp_aa_1y": "2026-12-29",
+        "corp_aa_2y": "2026-12-29",
+        "corp_aa_3y": "2026-12-29",
+        "cp1m": null,
+        "cp3m": null,
+        "sofr": "2026-12-28",
+        "treasury_3y": "2026-12-29"
+      },
+      "status": {
+        "bok_base": "ok",
+        "cd91": "blocked",
+        "corp_aa_1y": "ok",
+        "corp_aa_2y": "ok",
+        "corp_aa_3y": "ok",
+        "cp1m": "blocked",
+        "cp3m": "blocked",
+        "sofr": "ok",
+        "treasury_3y": "ok"
+      },
+      "values": {
+        "bok_base": 3.25,
+        "cd91": null,
+        "corp_aa_1y": 4.037,
+        "corp_aa_2y": 4.088,
+        "corp_aa_3y": 4.154,
+        "cp1m": null,
+        "cp3m": null,
+        "sofr": 4.22,
+        "treasury_3y": 3.508
+      }
     }
   },
-  "last_run_at": "2026-12-29 06:10 KST",
+  "last_run_at": "2026-12-30 06:02 KST",
   "metrics": [
     "bok_base",
     "cd91",
